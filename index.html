@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>NSW Minimum Standard Numeracy – Revision Game</title>
+
+<style>
+body {
+    font-family: "Poppins", sans-serif;
+    background: linear-gradient(135deg, #e3f2fd, #ffffff);
+    padding: 20px;
+}
+
+h1 { 
+    color: #0d47a1; 
+    margin-bottom: 10px;
+    text-align: center;
+}
+
+#gameBox {
+    margin: auto;
+    margin-top: 25px;
+    padding: 25px;
+    width: 95%;
+    max-width: 700px;
+    background: #fff;
+    border-radius: 20px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    display: block;
+}
+
+/* Question area */
+#questionArea {
+    text-align: left;
+    margin-bottom: 20px;
+}
+
+#questionText {
+    font-size: 22px;
+    margin-bottom: 10px;
+    min-height: 50px;
+}
+
+input {
+    padding: 8px;
+    font-size: 16px;
+    border-radius: 10px;
+    width: 60%;   /* shorter input */
+    border: 2px solid #64b5f6;
+    margin-bottom: 10px;
+}
+
+button {
+    padding: 6px 14px;
+    font-size: 15px;
+    background: #2196f3;
+    color: white;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    margin: 3px 3px 3px 0;
+}
+button:hover { background: #1976d2; }
+
+#feedback { 
+    font-size: 20px; 
+    margin-top: 10px; 
+    font-weight: bold; 
+    min-height: 30px;
+}
+.correct { color: green; }
+.incorrect { color: red; }
+
+/* All buttons in one horizontal scrollable row */
+.padContainer {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 5px;
+    margin-bottom: 15px;
+    padding-bottom: 5px;
+}
+
+.padBtn {
+    background: #e3f2fd;
+    padding: 6px;
+    font-size: 14px;
+    font-weight: bold;
+    border-radius: 6px;
+    border: 2px solid #64b5f6;
+    cursor: pointer;
+    user-select: none;
+    min-width: 38px;
+    height: 38px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+.padBtn:hover { background: #bbdefb; }
+.padBtn:active { transform: scale(0.92); }
+
+/* Fireworks */
+.firework {
+    position: fixed;
+    width: 8px;
+    height: 8px;
+    background: #ffeb3b;
+    border-radius: 50%;
+    animation: explode 0.8s ease-out forwards;
+}
+@keyframes explode {
+    0% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(4); opacity: 0; }
+}
+
+/* Topic select + start button */
+#controls {
+    text-align:center; 
+    margin-bottom:15px;
+}
+#topicSelect {
+    font-size:16px; 
+    padding:6px; 
+    border-radius:10px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎯 NSW Minimum Standard Numeracy – Revision Game</h1>
+<h3 style="text-align:center;">Select a topic to begin</h3>
+
+<div id="controls">
+    <select id="topicSelect">
+        <option value="number">Number & Arithmetic</option>
+        <option value="measurement">Measurement & Geometry</option>
+        <option value="data">Data & Statistics</option>
+    </select>
+    <button onclick="startGame()">Start</button>
+</div>
+
+<div id="gameBox" style="display:none;">
+    <div id="questionArea">
+        <h2 id="topicTitle"></h2>
+        <div id="questionText"></div>
+        <input id="answerInput" placeholder="Enter your answer">
+        <button onclick="checkAnswer()">Submit</button>
+        <div id="feedback"></div>
+
+        <!-- All buttons in one row -->
+        <div class="padContainer" id="allPad"></div>
+    </div>
+</div>
+
+<script>
+const numberButtons = ["7","8","9","4","5","6","1","2","3","0",".","("];
+const operatorButtons = ["÷","×","+","−","=","(",")","-"];
+
+function buildPad() {
+    const allPad = document.getElementById("allPad");
+    allPad.innerHTML = "";
+
+    [...numberButtons, ...operatorButtons].forEach(symbol => {
+        let btn = document.createElement("div");
+        btn.className = "padBtn";
+        btn.innerText = symbol;
+        btn.onclick = () => insertSymbol(symbol);
+        allPad.appendChild(btn);
+    });
+
+    let input = document.getElementById("answerInput");
+    input.ondragover = e => e.preventDefault();
+    input.ondrop = e => {
+        e.preventDefault();
+        insertSymbol(e.dataTransfer.getData("text"));
+    };
+}
+
+function insertSymbol(symbol) {
+    let input = document.getElementById("answerInput");
+    let start = input.selectionStart;
+    let end = input.selectionEnd;
+    let val = input.value;
+    input.value = val.slice(0,start) + symbol + val.slice(end);
+    input.focus();
+    input.setSelectionRange(start + symbol.length, start + symbol.length);
+}
+
+const questions = {
+number: [
+    {q: "Evaluate: 7 × 8", a: ["56"]},
+    {q: "Evaluate: 144 ÷ 12", a: ["12"]},
+    {q: "15% of 200", a: ["30"]},
+    {q: "Convert 3/4 to a decimal", a: ["0.75"]},
+    {q: "Increase 40 by 10%", a: ["44"]},
+    {q: "Simplify: 5³", a: ["125"]},
+    {q: "Round 6.78 to 1 d.p.", a: ["6.8"]},
+    {q: "Write 3/20 as a %", a: ["15","15%"]}
+],
+measurement: [
+    {q: "Convert 3.5 km to m", a: ["3500","3,500"]},
+    {q: "Area of rectangle 8 × 12", a: ["96"]},
+    {q: "How many mL in 2 L?", a: ["2000"]},
+    {q: "Area of triangle base 10 height 6", a: ["30"]},
+    {q: "Volume of cube side 3", a: ["27"]},
+    {q: "Angle in a straight line", a: ["180"]},
+    {q: "Convert 5000 g to kg", a: ["5"]}
+],
+data: [
+    {q: "Mean of 2, 4, 6, 8", a: ["5"]},
+    {q: "Median of 1, 3, 9", a: ["3"]},
+    {q: "Mode of 3, 5, 5, 7, 9", a: ["5"]},
+    {q: "Simplify 6/18", a: ["1/3"]},
+    {q: "Write 0.2 as %", a: ["20","20%"]},
+    {q: "Mean of 10, 10, 10", a: ["10"]},
+    {q: "Range of 7, 12, 14", a: ["7"]}
+]
+};
+
+let currentSet = [];
+let index = 0;
+
+function startGame() {
+    const topic = document.getElementById("topicSelect").value;
+    currentSet = shuffle([...questions[topic]]);
+    index = 0;
+
+    document.getElementById("topicTitle").innerText =
+        topic === "number" ? "Number & Arithmetic"
+      : topic === "measurement" ? "Measurement & Geometry"
+      : "Data & Statistics";
+
+    document.getElementById("gameBox").style.display = "block";
+    buildPad();
+    loadQuestion();
+}
+
+function loadQuestion() {
+    document.getElementById("feedback").innerHTML = "";
+    document.getElementById("questionText").innerText = currentSet[index].q;
+    document.getElementById("answerInput").value = "";
+    document.getElementById("answerInput").focus();
+}
+
+document.addEventListener("keydown", e => {
+    if (e.key === "Enter") checkAnswer();
+});
+
+function checkAnswer() {
+    const user = document.getElementById("answerInput").value.replace(/\s+/g, "");
+    const correct = currentSet[index].a.map(x => x.replace(/\s+/g, ""));
+    if (correct.includes(user)) {
+        document.getElementById("feedback").className = "correct";
+        document.getElementById("feedback").innerHTML = "✔ Correct! 🎉";
+        fireworks();
+    } else {
+        document.getElementById("feedback").className = "incorrect";
+        document.getElementById("feedback").innerHTML = "✘ Incorrect. Moving on!";
+    }
+    setTimeout(nextQuestion, 1200);
+}
+
+function nextQuestion() {
+    index++;
+    if (index >= currentSet.length) {
+        alert("Great work! You've finished all questions!");
+        return;
+    }
+    loadQuestion();
+}
+
+function shuffle(a) {
+    return a.sort(() => Math.random() - 0.5);
+}
+
+function fireworks() {
+    for (let i = 0; i < 10; i++) {
+        let f = document.createElement("div");
+        f.classList.add("firework");
+        f.style.left = (Math.random() * window.innerWidth) + "px";
+        f.style.top = (Math.random() * window.innerHeight) + "px";
+        document.body.appendChild(f);
+        setTimeout(() => f.remove(), 800);
+    }
+}
+</script>
+
+</body>
+</html>
